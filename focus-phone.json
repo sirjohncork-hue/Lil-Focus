@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "app": "lil-focus",
+  "theme": "graphite",
+  "accent": "green",
+  "showRecentEdits": false,
+  "consistencies": [],
+  "checks": {},
+  "excused": {},
+  "missReasons": {},
+  "notes": {},
+  "editLog": []
+}

@@ -1,0 +1,2150 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="graphite" data-accent="green">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#17181b">
+<title>Lil-Focus — Consistency Planner</title>
+<link rel="icon" type="image/x-icon" href="lil-focus-flame.ico">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+  /* ---------- Themes (serious, few options) ---------- */
+  :root, [data-theme="graphite"]{
+    --bg:#17181b; --panel:#202226; --panel2:#26292f; --text:#e9ebee; --muted:#9aa3ad;
+    --border:#31363f; --cell-empty:#e9ebee; --accent:#5da873; --accent-ink:#0f2417;
+    --danger:#d46a6a; --input:#1b1d20;
+  }
+  [data-theme="paper"]{
+    --bg:#f2f1ec; --panel:#ffffff; --panel2:#eceae3; --text:#1d2024; --muted:#6e747c;
+    --border:#a39d8b; --cell-empty:#f5f3ec; --accent:#3e7d55; --accent-ink:#ffffff;
+    --danger:#b23c3c; --input:#ffffff;
+  }
+  [data-theme="midnight"]{
+    --bg:#0d1524; --panel:#141f33; --panel2:#1a2942; --text:#dde7f4; --muted:#8da2bd;
+    --border:#263b58; --cell-empty:#e9ebee; --accent:#6d9fd8; --accent-ink:#0a1a2e;
+    --danger:#e08a8a; --input:#101a2b;
+  }
+  [data-theme="stone"]{
+    --bg:#e9e5dc; --panel:#f7f4ee; --panel2:#e7e1d4; --text:#26241f; --muted:#7a7568;
+    --border:#9a927c; --cell-empty:#f5f3ec; --accent:#7a6a3a; --accent-ink:#ffffff;
+    --danger:#a83a32; --input:#fcfaf5;
+  }
+  [data-accent="amber"]{ --accent:#c9932f; --accent-ink:#241a05; }
+  [data-theme="paper"][data-accent="amber"], [data-theme="stone"][data-accent="amber"]{ --accent-ink:#ffffff; }
+  [data-accent="blue"]{ --accent:#5b8def; --accent-ink:#081c3a; }
+  [data-theme="paper"][data-accent="blue"], [data-theme="stone"][data-accent="blue"]{ --accent-ink:#ffffff; }
+  [data-accent="rose"]{ --accent:#c96a7a; --accent-ink:#2b0d12; }
+  [data-theme="paper"][data-accent="rose"], [data-theme="stone"][data-accent="rose"]{ --accent-ink:#ffffff; }
+
+  *{ box-sizing:border-box; }
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:"Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    font-size:14px; line-height:1.45;
+  }
+  button, input, select, textarea{ font:inherit; color:inherit; }
+  button{ cursor:pointer; }
+  h1,h2,h3{ margin:0; font-weight:600; letter-spacing:.01em; }
+  .muted{ color:var(--muted); }
+  .small{ font-size:12px; }
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
+    padding:14px 22px; background:var(--panel); border-bottom:1px solid var(--border);
+    position:relative; z-index:30;
+  }
+  .brand h1{ font-size:17px; letter-spacing:.14em; text-transform:uppercase; }
+  .brand p{ margin:2px 0 0; font-size:12px; color:var(--muted); }
+  .top-controls{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .control-label{ font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+  select{
+    background:var(--input); border:1px solid var(--border); border-radius:6px;
+    padding:6px 8px; font-size:13px;
+  }
+  .btn{
+    background:var(--panel2); border:1px solid var(--border); border-radius:6px;
+    padding:6px 12px; font-size:13px;
+  }
+  .btn:hover{ border-color:var(--muted); }
+  .btn:disabled{ opacity:.45; cursor:not-allowed; }
+  .btn-accent{ background:var(--accent); color:var(--accent-ink); border-color:transparent; font-weight:600; }
+  .btn-accent:hover{ filter:brightness(1.08); }
+  .btn-danger{ color:var(--danger); }
+  .btn-small{ padding:3px 9px; font-size:12px; }
+
+  .file-banner{
+    display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+    padding:9px 22px; font-size:13px;
+    background:var(--panel2); border-bottom:1px solid var(--border); color:var(--muted);
+    position:relative; z-index:29;
+  }
+  .file-banner strong{ color:var(--text); font-weight:600; }
+  .dot{ width:8px; height:8px; border-radius:50%; background:var(--accent); display:inline-block; flex:none; }
+  .dot.off{ background:var(--muted); }
+
+  main{ max-width:1240px; margin:0 auto; padding:20px 22px 48px; }
+
+  /* ---------- Summary strip ---------- */
+  .summary{ display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; margin-bottom:18px; }
+  .stat{
+    background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:14px 18px;
+  }
+  .stat .label{ font-size:11px; text-transform:uppercase; letter-spacing:.1em; color:var(--muted); }
+  .stat .value{ font-size:28px; font-weight:600; margin-top:4px; }
+  .stat .sub{ font-size:12px; color:var(--muted); margin-top:2px; }
+  @media (max-width:760px){ .summary{ grid-template-columns:1fr; } }
+  .streak-badge{
+    display:inline-flex; align-items:flex-start; gap:9px; padding:9px 12px;
+    background:var(--panel2); border:1px solid var(--accent); border-radius:8px;
+    box-shadow:0 2px 10px rgba(0,0,0,.22); cursor:grab; user-select:none; touch-action:none;
+    text-align:right;
+  }
+  .streak-badge:active{ cursor:grabbing; }
+  .streak-badge svg{ flex:none; }
+  .streak-badge .streak-num{ font-size:19px; font-weight:700; line-height:1; }
+  .streak-badge .streak-sub{ font-size:11px; color:var(--muted); line-height:1.25; }
+  .stat{ position:relative; }
+  .section-head .section-title{ flex:1; margin:0; }
+  .chart-head-row .section-title{ flex:1; }
+
+  .layout{ display:grid; grid-template-columns:320px 1fr; gap:18px; align-items:start; }
+  .layout > *{ min-width:0; } /* stop the wide chart blowing the grid column out */
+  .section-stack{ display:flex; flex-direction:column; gap:18px; min-width:0; }
+  .standalone{ min-width:0; }
+  .chart-scroll{ max-width:100%; }
+  @media (max-width:960px){ .layout{ grid-template-columns:1fr; } }
+
+  /* ---------- Day panel ---------- */
+  .daypanel{
+    background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:18px;
+    position:sticky; top:76px;
+  }
+  @media (max-width:960px){ .daypanel{ position:static; } }
+  .daypanel h2{ font-size:11px; text-transform:uppercase; letter-spacing:.1em; color:var(--muted); }
+  .selected-date{ font-size:21px; font-weight:600; margin-top:6px; }
+  .selected-dow{ color:var(--muted); font-size:13px; }
+  .day-nav{ display:flex; gap:8px; margin:12px 0 4px; }
+  .day-nav .btn{ flex:1; }
+  .rule{ border:none; border-top:1px solid var(--border); margin:16px 0; }
+
+  .month-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+  .month-head .mname{ font-weight:600; font-size:14px; }
+  .icon-btn{
+    background:var(--panel2); border:1px solid var(--border); border-radius:6px;
+    width:28px; height:28px; line-height:1; font-size:14px;
+  }
+  .icon-btn:disabled{ opacity:.35; cursor:not-allowed; }
+  .cal-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:3px; }
+  .cal-dow{ font-size:10px; text-align:center; color:var(--muted); padding:2px 0; text-transform:uppercase; letter-spacing:.05em; }
+  .cal-day{
+    background:transparent; border:1px solid transparent; border-radius:6px;
+    height:32px; font-size:13px; padding:0; position:relative;
+  }
+  .cal-day:hover:not(:disabled){ background:var(--panel2); }
+  .cal-day:disabled{ color:var(--muted); opacity:.35; cursor:not-allowed; }
+  .cal-day.blank{ pointer-events:none; }
+  .cal-day.today{ border-color:var(--border); font-weight:600; }
+  .cal-day.selected{ background:var(--accent); color:var(--accent-ink); font-weight:600; }
+  .cal-day .has-dot::after{
+    content:""; position:absolute; left:50%; bottom:4px; transform:translateX(-50%);
+    width:4px; height:4px; border-radius:50%; background:currentColor;
+  }
+  .cal-day.selected .has-dot::after{ background:var(--accent-ink); }
+
+  .checklist{ display:flex; flex-wrap:wrap; gap:8px; margin-top:4px; }
+  .check-row{
+    display:flex; flex-direction:column; align-items:flex-start; gap:7px;
+    flex:1 1 118px; padding:10px 11px; min-height:64px;
+    border:1px solid var(--border); border-radius:6px; background:var(--panel2); cursor:pointer;
+  }
+  .check-row input{ width:21px; height:21px; accent-color:var(--accent); cursor:pointer; flex:none; }
+  .check-row .cname{ font-size:13px; line-height:1.3; }
+  .check-row.done .cname{ color:var(--muted); text-decoration:line-through; text-decoration-thickness:1px; }
+  .tile-top{ display:flex; align-items:flex-start; gap:8px; width:100%; }
+  .tile-top .cname{ cursor:pointer; }
+  .tile-reason{ width:100%; font-size:11px; padding:3px 5px; }
+  .tile-btn{ padding:2px 8px; }
+  .state-chip{
+    font-size:11px; color:var(--muted); border:1px solid var(--border);
+    border-radius:20px; padding:1px 8px;
+  }
+  .empty-note{ color:var(--muted); font-size:13px; padding:10px 2px; }
+
+  .journal-label{ display:block; font-size:11px; text-transform:uppercase; letter-spacing:.1em; color:var(--muted); margin-bottom:6px; }
+  textarea{
+    width:100%; background:var(--input); border:1px solid var(--border); border-radius:6px;
+    padding:9px 10px; resize:vertical; min-height:64px; font-size:13px;
+  }
+  textarea:focus, input[type="text"]:focus, select:focus{ outline:2px solid var(--accent); outline-offset:0; }
+  .edited-meta{ font-size:12px; color:var(--muted); margin-top:8px; }
+
+  /* ---------- Add form ---------- */
+  .add-form{
+    display:flex; gap:10px; background:var(--panel); border:1px solid var(--border);
+    border-radius:8px; padding:16px 18px; margin-bottom:18px; align-items:center; flex-wrap:wrap;
+  }
+  .add-form h2{ font-size:14px; margin-right:6px; }
+  .add-form input[type="text"]{
+    flex:1; min-width:200px; background:var(--input); border:1px solid var(--border);
+    border-radius:6px; padding:8px 11px; font-size:14px;
+  }
+  .form-error{ color:var(--danger); font-size:13px; width:100%; min-height:0; }
+  .add-advanced{ flex-basis:100%; }
+  .add-advanced summary{ cursor:pointer; color:var(--muted); font-size:12px; }
+  .advanced-body{ display:flex; gap:14px; flex-wrap:wrap; align-items:center; padding-top:10px; }
+  .advanced-body label{ font-size:12px; color:var(--muted); display:flex; gap:6px; align-items:center; }
+  input[type="date"]{
+    background:var(--input); border:1px solid var(--border); border-radius:6px;
+    padding:6px 8px; color:var(--text); font-size:13px;
+  }
+  .chips{ display:inline-flex; gap:5px; flex-wrap:wrap; }
+  .day-chip{
+    min-width:32px; padding:4px 6px; border:1px solid var(--border); border-radius:6px;
+    background:var(--panel2); font-size:11px;
+  }
+  .day-chip.selected{ background:var(--accent); color:var(--accent-ink); font-weight:600; border-color:transparent; }
+  .card-schedule{ margin-top:12px; font-size:12px; color:var(--muted); }
+  .card-schedule summary{ cursor:pointer; }
+  .schedule-body{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding-top:8px; }
+
+  /* ---------- Consistency cards ---------- */
+  .card{
+    background:var(--panel); border:1px solid var(--border); border-radius:8px;
+    padding:18px; margin-bottom:16px;
+  }
+  .card.archived{ opacity:.72; }
+  .card-head{ display:flex; align-items:flex-start; gap:16px; flex-wrap:wrap; }
+  .card-main{ flex:1; min-width:220px; }
+  .card-name{ font-size:18px; font-weight:600; }
+  .card-meta{ font-size:12px; color:var(--muted); margin-top:2px; }
+  .card-stats{ display:flex; gap:26px; flex-wrap:wrap; }
+  .card-stats .cs .label{ font-size:10px; text-transform:uppercase; letter-spacing:.1em; color:var(--muted); }
+  .card-stats .cs .num{ font-size:21px; font-weight:600; margin-top:1px; }
+  .card-stats .cs .sub{ font-size:11px; color:var(--muted); }
+  .card-actions{ display:flex; gap:8px; flex-wrap:wrap; }
+
+  .hm-scroll{ overflow-x:auto; margin-top:16px; padding-bottom:4px; }
+  .hm-inner{ display:inline-block; min-width:100%; }
+  .hm-months{ display:flex; margin-left:34px; height:16px; }
+  .hm-month-cell{ width:14px; flex:none; position:relative; }
+  .hm-month-label{
+    position:absolute; left:0; top:0; font-size:10px; color:var(--muted); white-space:nowrap;
+    text-transform:uppercase; letter-spacing:.05em;
+  }
+  .hm-body{ display:flex; }
+  .hm-dows{
+    width:34px; flex:none; display:grid; grid-template-rows:repeat(7,12px); gap:2px;
+    font-size:9px; color:var(--muted); text-transform:uppercase;
+  }
+  .hm-dows span{ display:flex; align-items:center; }
+  .hm-weeks{ display:flex; gap:2px; }
+  .hm-week{ display:grid; grid-template-rows:repeat(7,12px); gap:2px; width:12px; flex:none; }
+  .hm-cell{
+    width:12px; height:12px; border-radius:2px; padding:0;
+    border:1px solid var(--border);
+    background:var(--cell-empty);
+  }
+  .hm-cell.done{ background:var(--accent); }
+  .hm-cell.clickable:hover{ outline:1px solid var(--text); outline-offset:0; }
+  .hm-cell.future{ background:transparent; border:1px dashed var(--border); cursor:not-allowed; opacity:.55; }
+  .hm-cell.before{ background:var(--cell-empty); opacity:.55; cursor:not-allowed; }
+  .hm-cell.rest{ background:transparent; border:1px dotted var(--border); opacity:.55; cursor:not-allowed; }
+  .hm-cell.excused{
+    background:repeating-linear-gradient(45deg, var(--cell-empty) 0 3px, transparent 3px 6px);
+    border:1px solid var(--border); cursor:not-allowed;
+  }
+  .hm-cell{ touch-action:pan-y; }
+  .hm-cell.done{ background:var(--accent); }
+  .hm-cell.today{ box-shadow:0 0 0 1.5px var(--text); }
+  .hm-legend{
+    display:flex; align-items:center; gap:6px; margin-top:10px; margin-left:34px;
+    font-size:11px; color:var(--muted); flex-wrap:wrap;
+  }
+  .hm-legend .sw{ width:11px; height:11px; border-radius:2px; display:inline-block; }
+  .hm-legend .sw.done{ background:var(--accent); }
+  .hm-legend .sw.empty{ background:var(--cell-empty); }
+  .hm-legend .sw.future{ background:transparent; border:1px dashed var(--border); }
+  .hm-legend .sw.today{ box-shadow:0 0 0 1.5px var(--text); background:var(--cell-empty); }
+  .hm-legend .sw.rest{ background:transparent; border:1px dotted var(--border); }
+  .hm-legend .sw.excused{
+    background:repeating-linear-gradient(45deg, var(--cell-empty) 0 3px, transparent 3px 6px);
+    border:1px solid var(--border);
+  }
+
+  /* ---------- Unified consistency chart (rows = consistencies, columns = days) ---------- */
+  .chart-head-row{ display:flex; justify-content:space-between; align-items:baseline; gap:14px; flex-wrap:wrap; }
+  .chart-controls{ display:inline-flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .mode-btn.is-active{ background:var(--accent); color:var(--accent-ink); border-color:transparent; font-weight:600; }
+  .reason-row{ display:flex; gap:8px; align-items:center; margin-top:6px; }
+  .reason-row .rname{ flex:1; font-size:13px; }
+  .reason-row select{ flex:0 0 122px; font-size:11px; padding:3px 5px; }
+  .chart-scroll{
+    overflow-x:auto; background:var(--panel); border:1px solid var(--border); border-radius:8px;
+    padding-right:16px;
+  }
+  .chart-table{ border-collapse:separate; border-spacing:0; }
+  .chart-table th, .chart-table td{ padding:1px; }
+  .chart-table thead th{ border-bottom:1px solid var(--border); }
+  .sticky-col{
+    position:sticky; left:0; z-index:3; background:var(--panel);
+    min-width:248px; max-width:248px; border-right:1px solid var(--border);
+    padding:5px 8px !important; vertical-align:middle; text-align:left;
+  }
+  .chart-title-line{ display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+  thead .sticky-col{ z-index:5; }
+  .chart-corner{ font-size:11px; text-transform:uppercase; letter-spacing:.1em; color:var(--muted); font-weight:600; }
+  th.chart-date{ width:17px; height:60px; vertical-align:bottom; padding:2px 0; }
+  th.chart-date span{
+    writing-mode:vertical-rl; display:inline-block;
+    font-size:9px; color:var(--muted); white-space:nowrap; letter-spacing:.02em;
+  }
+  .month-start{ border-left:2px solid var(--border) !important; }
+  .is-today-col{ background:var(--panel2); }
+  th.is-today-col span{ color:var(--accent); font-weight:700; }
+  th.is-today-col{ background:var(--accent); }
+  th.is-today-col span{ color:var(--accent-ink); }
+  .chart-cell.today{ box-shadow:0 0 0 2px var(--text); }
+  .hm-cell.selected{ outline:2px solid var(--accent); outline-offset:0; }
+  .hm-cell.ov1{ background:var(--accent); opacity:.28; }
+  .hm-cell.ov2{ background:var(--accent); opacity:.52; }
+  .hm-cell.ov3{ background:var(--accent); opacity:.74; }
+  .hm-cell.ov4{ background:var(--accent); opacity:1; }
+  .sw.ov1{ background:var(--accent); opacity:.28; }
+  .sw.ov2{ background:var(--accent); opacity:.52; }
+  .sw.ov3{ background:var(--accent); opacity:.74; }
+  .sw.ov4{ background:var(--accent); opacity:1; }
+  .hm-block-head{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
+  .is-selected-col{ background:var(--panel2); }
+  td.chart-cell-td{ text-align:center; vertical-align:middle; }
+  .chart-cell{
+    width:15px; height:15px; border-radius:3px; padding:0;
+    border:1px solid var(--border);
+    background:var(--cell-empty); touch-action:pan-y;
+  }
+  .chart-cell.done{ background:var(--accent); }
+  .chart-cell.rest{ background:transparent; border:1px dotted var(--border); opacity:.55; cursor:not-allowed; }
+  .chart-cell.excused{
+    background:repeating-linear-gradient(45deg, var(--cell-empty) 0 3px, transparent 3px 6px);
+    border:1px solid var(--border); cursor:not-allowed;
+  }
+  .chart-cell.before{ background:var(--cell-empty); opacity:.55; cursor:not-allowed; }
+  .chart-cell.today{ box-shadow:0 0 0 1.5px var(--text); }
+  .chart-cell.clickable{ cursor:pointer; }
+  .chart-cell.clickable:hover{ outline:1px solid var(--text); }
+  .chart-cell.done{ background:var(--accent); }
+  .chart-name{ font-weight:600; font-size:14px; }
+  .chart-meta{ font-size:11px; color:var(--muted); margin-top:2px; line-height:1.4; }
+  .chart-manage{ margin-top:6px; font-size:12px; color:var(--muted); }
+  .chart-manage summary{ cursor:pointer; }
+  .chart-actions{ display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .chart-divider td{
+    background:var(--panel2); padding:6px 10px !important; font-size:11px;
+    text-transform:uppercase; letter-spacing:.1em; color:var(--muted);
+  }
+  tr.row-archived{ opacity:.72; }
+  .section-title{ font-size:12px; text-transform:uppercase; letter-spacing:.1em; color:var(--muted); margin:26px 0 12px; }
+  .log-list{ background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:6px 18px; }
+  .log-row{ display:flex; gap:12px; padding:8px 0; border-bottom:1px solid var(--border); font-size:13px; flex-wrap:wrap; }
+  .log-row:last-child{ border-bottom:none; }
+  .log-row .when{ color:var(--muted); font-size:12px; white-space:nowrap; }
+  .log-row .what{ flex:1; min-width:200px; }
+  .monthly-head{ display:flex; align-items:flex-end; justify-content:space-between; gap:12px; }
+  .monthly-table-wrap{ overflow-x:auto; background:var(--panel); border:1px solid var(--border); border-radius:8px; }
+  .monthly-table{ width:100%; border-collapse:collapse; font-size:13px; min-width:520px; }
+  .monthly-table th{
+    text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.08em;
+    color:var(--muted); font-weight:600; padding:10px 14px; border-bottom:1px solid var(--border);
+  }
+  .monthly-table td{ padding:9px 14px; border-bottom:1px solid var(--border); }
+  .monthly-table tr:last-child td{ border-bottom:none; }
+  @media print{
+    .topbar, .file-banner, .summary, .daypanel, .add-form, .chart-section, .hm-section,
+    #logTitle, #logList, footer, #printMonthlyBtn{ display:none !important; }
+    main{ padding:0; }
+    .layout{ display:block; }
+    body{ background:#ffffff; color:#111111; }
+    .monthly-table-wrap{ background:#ffffff; border-color:#999999; }
+    .monthly-table th, .monthly-table td{ border-bottom-color:#cccccc; color:#111111; }
+  }
+  footer{ color:var(--muted); font-size:12px; text-align:center; padding:24px 0 8px; }
+  .quote{ font-style:italic; font-size:12.5px; margin-bottom:7px; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <h1>Lil-Focus</h1>
+    <p>Consistency planner &middot; today and past only, never the future</p>
+  </div>
+  <div class="top-controls">
+    <span class="control-label" id="themeLabel">Theme</span>
+    <select id="themeSelect" aria-labelledby="themeLabel">
+      <option value="graphite">Graphite (dark)</option>
+      <option value="paper">Paper (light)</option>
+      <option value="midnight">Midnight (blue)</option>
+      <option value="stone">Stone (warm)</option>
+    </select>
+    <span class="control-label" id="accentLabel">Accent</span>
+    <select id="accentSelect" aria-labelledby="accentLabel">
+      <option value="green">Green</option>
+      <option value="amber">Amber</option>
+      <option value="blue">Blue</option>
+      <option value="rose">Rose</option>
+    </select>
+    <button class="btn" id="showLogBtn" type="button" aria-pressed="false">Recent edits</button>
+    <button class="btn" id="openFileBtn" type="button">Open data file</button>
+    <button class="btn" id="saveAsBtn" type="button">Save as&hellip;</button>
+    <button class="btn" id="exportBtn" type="button">Export JSON</button>
+    <input type="file" id="importInput" accept=".json,application/json" hidden>
+  </div>
+</header>
+
+<div class="file-banner">
+  <span class="dot off" id="fileDot"></span>
+  <span id="fileStatus">No data file linked yet.</span>
+  <button class="btn btn-small" id="reconnectBtn" type="button" hidden>Reconnect file</button>
+  <button class="btn btn-small" id="backupsBtn" type="button" hidden>Choose backups folder</button>
+  <span class="muted small" id="saveStatus"></span>
+</div>
+
+<main>
+  <section class="summary" aria-label="Summary">
+    <div class="stat">
+      <div class="label">Active consistencies</div>
+        
+      <div class="value" id="statActive">0</div>
+      <div class="sub" id="statActiveSub">Add your first one below</div>
+    </div>
+    <div class="stat">
+      <div class="label">Overall &middot; last 30 days</div>
+        
+      <div class="value" id="statOverall">&mdash;</div>
+      <div class="sub" id="statOverallSub">Percent of days completed, averaged across consistencies</div>
+    </div>
+    <div class="stat">
+      <div class="label" id="statTodayLabel">Today</div>
+      <div class="value" id="statToday">0 / 0</div>
+      <div class="sub" id="statTodaySub">Tick them off in the Day panel</div>
+    </div>
+  </section>
+
+  <div class="layout">
+    <!-- ============ Day panel ============ -->
+    <aside class="daypanel" aria-label="Day editor">
+      <h2>Selected day</h2>
+      <div class="selected-date" id="selectedDate">—</div>
+      <div class="selected-dow" id="selectedDow">—</div>
+
+      <div class="day-nav">
+        <button class="btn" id="prevDayBtn" type="button">&larr; Yesterday</button>
+        <button class="btn" id="todayBtn" type="button">Today</button>
+        <button class="btn" id="nextDayBtn" type="button">Tomorrow &rarr;</button>
+      </div>
+      <p class="small muted" id="futureNote" style="margin:6px 0 0;">Future days can&rsquo;t be filled in &mdash; they haven&rsquo;t happened yet.</p>
+
+      <hr class="rule">
+
+      <div class="month-head">
+        <button class="icon-btn" id="prevMonthBtn" type="button" aria-label="Previous month">&larr;</button>
+        <span class="mname" id="monthName">—</span>
+        <button class="icon-btn" id="nextMonthBtn" type="button" aria-label="Next month">&rarr;</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+
+      <hr class="rule">
+
+      <p class="small muted" style="margin:10px 0 0;">Tick days on the chart to the right &mdash; click a box, or drag across boxes. This panel picks the day and holds the journal.</p>
+
+      <hr class="rule">
+
+      <label class="journal-label" for="journalInput">Journal &middot; one line for this day</label>
+        <textarea id="journalInput" placeholder="Optional note for this day&hellip;" maxlength="280" style="margin-top:6px;"></textarea>
+        <div class="edited-meta" id="dayEditedMeta"></div>
+
+      <hr class="rule">
+      <h2>Missed because</h2>
+        <div id="missReasonsList" style="margin-top:8px;"></div>
+    </aside>
+
+    <!-- ============ Main column (stack of independent sections) ============ -->
+    <div class="section-stack" aria-label="Consistencies">
+      <form class="add-form standalone" id="addForm">
+        <h2>Add a consistency</h2>
+        <input type="text" id="newNameInput" placeholder="e.g. Workout, Read 20 minutes, No sugar&hellip;" maxlength="60" autocomplete="off">
+        <button class="btn btn-accent" type="submit">Add consistency</button>
+        <details class="add-advanced" id="addAdvanced">
+          <summary>Start date &amp; schedule (optional)</summary>
+          <div class="advanced-body">
+            <label>Starts <input type="date" id="newStartDate"></label>
+            <span class="small muted">Weekdays that count:</span>
+            <span class="chips" id="newScheduleChips"></span>
+            <span class="small muted">All on = every day. Tap a day off to make it a rest day &mdash; rest days don&rsquo;t count against your % or streak.</span>
+          </div>
+        </details>
+        <div class="form-error" id="addError"></div>
+      </form>
+
+      <section class="chart-section standalone" aria-label="Consistency chart">
+        <div class="chart-head-row">
+          <h3 class="section-title">Consistency chart &middot; last 12 months</h3>
+          <span class="small muted">One row per consistency, one column per day. Click a box &mdash; or press and drag across boxes &mdash; to tick or untick past days and today.</span>
+          <span class="chart-controls">
+            <button id="modeTickBtn" class="btn btn-small mode-btn is-active" type="button" aria-pressed="true" title="Clicking/dragging boxes ticks or unticks days">Tick boxes</button>
+            <button id="modeExcuseBtn" class="btn btn-small mode-btn" type="button" aria-pressed="false" title="Clicking/dragging boxes marks days excused (sick/travel/etc.) or removes the excuse">Excuse boxes</button>
+            <button id="undoBtn" class="btn btn-small" type="button" disabled>Undo last tick</button>
+            <button id="todayJumpBtn" class="btn btn-small btn-accent" type="button" title="Scroll the chart to today and select today">Jump to today</button>
+            <span id="streakBadge" class="streak-badge" title="All consistencies done, every day in a row">
+              <svg width="17" height="20" viewBox="0 0 24 28" aria-hidden="true"><path d="M14 1 L21 10 L19.4 19.4 Q19 23.5 14.6 25.4 Q11.9 26.5 9.4 25.4 Q4.9 23.4 4.6 19.4 L5.4 13.4 L8.4 16.7 L9.8 12.7 L11.4 15.4 L14 1 Z" fill="#e8892b"/><path d="M12.6 13.4 L15.6 17.4 L14.9 21.4 Q14.7 23.1 12.9 23.9 Q11.9 24.3 11 23.9 Q9.3 23.2 9.2 21.4 L9.6 18.4 L10.9 19.4 L12.6 13.4 Z" fill="#f4be54"/></svg>
+              <span>
+                <span class="streak-num" id="statAllStreak">0</span><br>
+                <span class="streak-sub" id="statAllStreakSub">All-done streak</span>
+              </span>
+            </span>
+          </span>
+        </div>
+        <div class="chart-scroll" id="chartScroll">
+          <table class="chart-table" id="chartTable">
+            <thead><tr id="chartHeadRow"></tr></thead>
+            <tbody id="chartBody"></tbody>
+          </table>
+          <div class="empty-note" id="chartEmpty" style="padding:16px 18px;">No consistencies yet. Add your first one above &mdash; it becomes a row in this chart and stays there on its scheduled days until you archive it.</div>
+        </div>
+        <div class="hm-legend" style="margin-left:0; margin-top:10px;">
+          <span class="sw empty"></span> not done
+          <span class="sw done"></span> done
+          <span class="sw today"></span> today
+          <span class="sw rest"></span> rest day
+          <span class="sw excused"></span> excused
+          <span>&nbsp;&middot;&nbsp; shaded column = selected day (Day panel on the left edits that day) &nbsp;&middot;&nbsp; faint boxes are before a consistency started &mdash; clicking one moves its start date back to that day</span>
+        </div>
+      </section>
+
+      <section class="hm-section standalone" aria-label="Heatmaps">
+        <div class="chart-head-row">
+          <h3 class="section-title">Overall heatmap &middot; last 12 months</h3>
+          <span class="small muted">One heatmap for everything combined: each day is shaded by what share of your counted consistencies got done that day (empty = none, full green = all). Tick days on the chart above; click a day here to select it in the Day panel.</span>
+        </div>
+        <div id="heatmaps"></div>
+      </section>
+
+      <section id="monthlyWrap" class="standalone" aria-label="Monthly review">
+        <div class="monthly-head">
+          <h3 class="section-title">Monthly review &middot; last 12 months</h3>
+          <button class="btn btn-small" id="printMonthlyBtn" type="button">Print</button>
+        </div>
+        <div class="monthly-table-wrap">
+          <table class="monthly-table">
+            <thead><tr><th>Month</th><th>Overall</th><th>Done / counted days</th><th>Best consistency</th></tr></thead>
+            <tbody id="monthlyBody"></tbody>
+          </table>
+        </div>
+        <p class="small muted" style="margin-top:8px;">Overall % counts only scheduled, non-excused days since each consistency started. &ldquo;Best&rdquo; needs at least 3 counted days that month.</p>
+      </section>
+
+      <section class="standalone" id="logSection" aria-label="Recent edits" hidden>
+        <h3 class="section-title" id="logTitle">Recent edits</h3>
+        <div class="log-list" id="logList">
+          <div class="empty-note">No edits recorded yet. Checking a box for a past day will show up here with the time it was edited.</div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    <div class="quote" id="dailyQuote"></div>
+    <div class="footer-quote small muted">Lil-Focus &middot; your data lives in one <strong>focus.json</strong> file on this computer. Export a backup now and then.</div>
+  </footer>
+</main>
+
+<script>
+"use strict";
+
+/* ============================================================
+   Lil-Focus — single-user consistency planner
+   Rules baked in:
+   - "Today" is the LOCAL calendar date (never UTC).
+   - Only today and past days can be checked / noted. Future = disabled everywhere.
+   - Data lives in one focus.json (versioned). Browser storage is only a cache/fallback.
+   ============================================================ */
+
+/* ---------- Date helpers (all local time) ---------- */
+function pad2(n){ return (n < 10 ? "0" : "") + n; }
+function toISODate(d){
+  return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+}
+function parseISODate(iso){
+  // Parse as local noon to avoid UTC/tz shifting the day.
+  var p = iso.split("-");
+  return new Date(parseInt(p[0],10), parseInt(p[1],10) - 1, parseInt(p[2],10), 12, 0, 0);
+}
+function addDaysISO(iso, delta){
+  var d = parseISODate(iso);
+  d.setDate(d.getDate() + delta);
+  return toISODate(d);
+}
+function todayISO(){ return toISODate(new Date()); }
+function daysBetween(fromISO, toISO){
+  var a = parseISODate(fromISO).getTime(), b = parseISODate(toISO).getTime();
+  return Math.round((b - a) / 86400000);
+}
+var MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+var MONTHS_SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+var DOWS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+function prettyDate(iso){
+  var d = parseISODate(iso);
+  return DOWS[d.getDay()] + ", " + MONTHS[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear();
+}
+function nowStamp(){
+  var d = new Date();
+  return toISODate(d) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds()) + " (edited)";
+}
+
+/* Daily quote: quiet, not slogan-y. Rotates by local day number. */
+var QUOTES = [
+  { text: "It is not that we have a short time to live, but that we waste a great deal of it.", author: "Seneca" },
+  { text: "Begin at once to live, and count each separate day as a separate life.", author: "Seneca" },
+  { text: "Waste no more time arguing what a good man should be. Be one.", author: "Marcus Aurelius" },
+  { text: "What stands in the way becomes the way.", author: "Marcus Aurelius" },
+  { text: "First say to yourself what you would be; and then do what you have to do.", author: "Epictetus" },
+  { text: "How we spend our days is, of course, how we spend our lives.", author: "Annie Dillard" },
+  { text: "He who has a why to live can bear almost any how.", author: "Friedrich Nietzsche" },
+  { text: "The happiness of your life depends upon the quality of your thoughts.", author: "Marcus Aurelius" },
+  { text: "Luck is what happens when preparation meets opportunity.", author: "Seneca" },
+  { text: "We are what we repeatedly do. Excellence, then, is not an act, but a habit.", author: "Will Durant" }
+];
+
+/* ---------- State ---------- */
+var SCHEMA_VERSION = 1;
+var THEMES = ["graphite","paper","midnight","stone"];
+var ACCENTS = ["green","amber","blue","rose"];
+
+function blankState(){
+  return {
+    version: SCHEMA_VERSION,
+    app: "lil-focus",
+    theme: "graphite",
+    accent: "green",
+    showRecentEdits: false,
+    consistencies: [],                 // {id, name, created:"YYYY-MM-DD", weekdays:[0..6], archived:false, archivedAt:null}
+    checks: {},                        // { consistencyId: { "YYYY-MM-DD": true } }
+    excused: {},                       // { consistencyId: { "YYYY-MM-DD": true } } sick/travel days: not counted
+    missReasons: {},                   // { consistencyId: { "YYYY-MM-DD": "sick"|"travel"|"forgot"|"chose not"|"other" } }
+    notes: {},                         // { "YYYY-MM-DD": "one line" }
+    layout: null,                      // { stats:[...], main:[...] } saved drag order, or null = default
+    editLog: []                        // {at, date, consistencyId, consistencyName, action, prev?, batch?, undone?}
+  };
+}
+function normalizeWeekdays(w){
+  if (!Array.isArray(w)) return [0,1,2,3,4,5,6];
+  var seen = {}, out = [];
+  w.forEach(function(x){
+    var n = parseInt(x, 10);
+    if (n >= 0 && n <= 6 && !seen[n]){ seen[n] = true; out.push(n); }
+  });
+  out.sort(function(a, b){ return a - b; });
+  return out.length ? out : [0,1,2,3,4,5,6];
+}
+function normalizeState(raw){
+  var s = blankState();
+  if (!raw || typeof raw !== "object") return s;
+  s.version = SCHEMA_VERSION;
+  if (THEMES.indexOf(raw.theme) >= 0) s.theme = raw.theme;
+  if (ACCENTS.indexOf(raw.accent) >= 0) s.accent = raw.accent;
+  s.showRecentEdits = !!raw.showRecentEdits;
+  if (Array.isArray(raw.consistencies)) s.consistencies = raw.consistencies.filter(function(c){
+    return c && c.id && c.name && c.created;
+  }).map(function(c){
+    return {
+      id: String(c.id), name: String(c.name), created: String(c.created),
+      weekdays: normalizeWeekdays(c.weekdays),
+      archived: !!c.archived, archivedAt: c.archivedAt || null
+    };
+  });
+  if (raw.checks && typeof raw.checks === "object") s.checks = raw.checks;
+  if (raw.excused && typeof raw.excused === "object") s.excused = raw.excused;
+  if (raw.missReasons && typeof raw.missReasons === "object") s.missReasons = raw.missReasons;
+  if (raw.notes && typeof raw.notes === "object") s.notes = raw.notes;
+  if (Array.isArray(raw.editLog)) s.editLog = raw.editLog.slice(-1000);
+  return s;
+}
+
+var state = blankState();
+var selectedISO = todayISO();
+var viewYear = parseISODate(todayISO()).getFullYear();
+var viewMonth = parseISODate(todayISO()).getMonth(); // 0-11
+
+/* ---------- DOM refs ---------- */
+function $(id){ return document.getElementById(id); }
+var els = {};
+["themeSelect","accentSelect","openFileBtn","saveAsBtn","exportBtn","importInput",
+ "fileDot","fileStatus","reconnectBtn","backupsBtn","saveStatus",
+ "statActive","statActiveSub","statOverall","statOverallSub","statToday","statTodayLabel","statTodaySub","statAllStreak","statAllStreakSub",
+ "selectedDate","selectedDow","prevDayBtn","todayBtn","nextDayBtn","futureNote",
+ "prevMonthBtn","nextMonthBtn","monthName","calGrid","undoBtn","journalInput","dayEditedMeta","missReasonsList","modeTickBtn","modeExcuseBtn",
+ "addForm","newNameInput","addError","newStartDate","newScheduleChips","addAdvanced",
+ "chartTable","chartHeadRow","chartBody","chartEmpty","chartScroll","heatmaps","todayJumpBtn","logSection","showLogBtn","logList","dailyQuote","monthlyBody","printMonthlyBtn"
+].forEach(function(id){ els[id] = $(id); });
+
+var FS_SUPPORTED = ("showOpenFilePicker" in window) && ("showSaveFilePicker" in window);
+
+/* ---------- Lookups / stats ---------- */
+function consistencyById(id){
+  for (var i = 0; i < state.consistencies.length; i++)
+    if (state.consistencies[i].id === id) return state.consistencies[i];
+  return null;
+}
+function isDone(id, iso){
+  return !!(state.checks[id] && state.checks[id][iso]);
+}
+function activeConsistencies(){
+  return state.consistencies.filter(function(c){ return !c.archived; });
+}
+var DOWS_SHORT = ["Su","Mo","Tu","We","Th","Fr","Sa"];
+function isScheduled(c, iso){
+  if (!c || !c.weekdays) return true;
+  return c.weekdays.indexOf(parseISODate(iso).getDay()) >= 0;
+}
+function isExcused(c, iso){
+  return !!(c && state.excused[c.id] && state.excused[c.id][iso]);
+}
+function reasonFor(c, iso){
+  if (!c || !state.missReasons[c.id]) return "";
+  return state.missReasons[c.id][iso] || "";
+}
+function scheduleLabel(c){
+  var w = normalizeWeekdays(c && c.weekdays);
+  if (w.length === 7) return "every day";
+  return w.map(function(d){ return DOWS_SHORT[d]; }).join(" \u00B7 ");
+}
+/* Counted days = since start, on scheduled weekdays, not excused, not future. */
+function statsRange(c, startISO, endISO){
+  var today = todayISO();
+  var end = endISO > today ? today : endISO;
+  var denomStart = startISO > c.created ? startISO : c.created;
+  var denom = 0, done = 0, iso = denomStart;
+  while (iso <= end){
+    if (isScheduled(c, iso) && !isExcused(c, iso)){
+      denom++;
+      if (isDone(c.id, iso)) done++;
+    }
+    iso = addDaysISO(iso, 1);
+  }
+  return { done: done, denom: denom, pct: denom ? Math.round(done * 100 / denom) : 0, denomStart: denomStart };
+}
+function stats30(c){
+  var today = todayISO();
+  var start = addDaysISO(today, -29);
+  var r = statsRange(c, start, today);
+  r.windowStart = start;
+  return r;
+}
+function streak(c){
+  var cursor = todayISO();
+  var count = 0;
+  var seenCounted = false;
+  while (cursor >= c.created){
+    if (isScheduled(c, cursor) && !isExcused(c, cursor)){
+      if (isDone(c.id, cursor)){
+        count++;
+      } else if (!seenCounted && cursor === todayISO()){
+        // Today not ticked yet: streak is still alive from yesterday.
+      } else {
+        break;
+      }
+      seenCounted = true;
+    }
+    cursor = addDaysISO(cursor, -1);
+  }
+  return count;
+}
+function totalDone(c){
+  var m = state.checks[c.id] || {}, n = 0;
+  for (var k in m) if (m[k]) n++;
+  return n;
+}
+
+/* ---------- Edit log ---------- */
+function logEdit(consistencyId, consistencyName, dateISO, action, extra){
+  var entry = {
+    at: new Date().toISOString(),
+    atLocal: nowStamp(),
+    date: dateISO,
+    consistencyId: consistencyId || null,
+    consistencyName: consistencyName || null,
+    action: action
+  };
+  if (extra) {
+    if (typeof extra.prev === "boolean") entry.prev = extra.prev;
+    if (extra.batch) entry.batch = extra.batch;
+    if (extra.prevReason) entry.prevReason = extra.prevReason;
+  }
+  state.editLog.push(entry);
+  if (state.editLog.length > 1000) state.editLog = state.editLog.slice(-1000);
+}
+function lastEditForDay(iso){
+  for (var i = state.editLog.length - 1; i >= 0; i--)
+    if (state.editLog[i].date === iso) return state.editLog[i];
+  return null;
+}
+
+/* ---------- Persistence: focus.json file + browser cache fallback ---------- */
+var fileHandle = null;      // FileSystemFileHandle when linked
+var pendingHandle = null;   // retrieved from storage, needs user gesture to re-grant
+var backupsDirHandle = null;        // optional folder for dated backups
+var pendingBackupsHandle = null;    // retrieved, needs a click to re-grant
+var lastBackupAt = 0;
+var saveTimer = null;
+var CACHE_KEY = "lil-focus-cache-v1";
+
+/* Minimal IndexedDB holder so the file handle survives a reload (no data stored here). */
+function idbGetHandle(){
+  return new Promise(function(resolve){
+    if (!("indexedDB" in window)) return resolve(null);
+    var req = indexedDB.open("lil-focus-fs", 1);
+    req.onupgradeneeded = function(){ req.result.createObjectStore("kv"); };
+    req.onerror = function(){ resolve(null); };
+    req.onsuccess = function(){
+      var db = req.result;
+      try {
+        var tx = db.transaction("kv", "readonly");
+        var get = tx.objectStore("kv").get("fileHandle");
+        get.onsuccess = function(){ resolve(get.result || null); };
+        get.onerror = function(){ resolve(null); };
+      } catch (e) { resolve(null); }
+    };
+  });
+}
+function idbSetHandle(handle){
+  return new Promise(function(resolve){
+    if (!("indexedDB" in window)) return resolve();
+    var req = indexedDB.open("lil-focus-fs", 1);
+    req.onupgradeneeded = function(){ req.result.createObjectStore("kv"); };
+    req.onerror = function(){ resolve(); };
+    req.onsuccess = function(){
+      try {
+        var tx = req.result.transaction("kv", "readwrite");
+        if (handle) tx.objectStore("kv").put(handle, "fileHandle");
+        else tx.objectStore("kv").delete("fileHandle");
+        tx.oncomplete = resolve; tx.onerror = resolve;
+      } catch (e) { resolve(); }
+    };
+  });
+}
+
+function idbGetStored(key){
+  return new Promise(function(resolve){
+    if (!("indexedDB" in window)) return resolve(null);
+    var req = indexedDB.open("lil-focus-fs", 1);
+    req.onupgradeneeded = function(){ req.result.createObjectStore("kv"); };
+    req.onerror = function(){ resolve(null); };
+    req.onsuccess = function(){
+      try {
+        var tx = req.result.transaction("kv", "readonly");
+        var get = tx.objectStore("kv").get(key);
+        get.onsuccess = function(){ resolve(get.result || null); };
+        get.onerror = function(){ resolve(null); };
+      } catch (e) { resolve(null); }
+    };
+  });
+}
+function idbSetStored(key, val){
+  return new Promise(function(resolve){
+    if (!("indexedDB" in window)) return resolve();
+    var req = indexedDB.open("lil-focus-fs", 1);
+    req.onupgradeneeded = function(){ req.result.createObjectStore("kv"); };
+    req.onerror = function(){ resolve(); };
+    req.onsuccess = function(){
+      try {
+        var tx = req.result.transaction("kv", "readwrite");
+        if (val) tx.objectStore("kv").put(val, key);
+        else tx.objectStore("kv").delete(key);
+        tx.oncomplete = resolve; tx.onerror = resolve;
+      } catch (e) { resolve(); }
+    };
+  });
+}
+
+function setFileUI(){
+  if (fileHandle){
+    els.fileDot.classList.remove("off");
+    els.fileStatus.innerHTML = "Data file linked: <strong>" + escapeHtml(fileHandle.name || "focus.json") + "</strong> &mdash; changes save straight to it.";
+    els.reconnectBtn.hidden = true;
+  } else if (pendingHandle){
+    els.fileDot.classList.add("off");
+    els.fileStatus.innerHTML = "Found your data file (<strong>" + escapeHtml(pendingHandle.name || "focus.json") + "</strong>) &mdash; reconnect to save back to it.";
+    els.reconnectBtn.hidden = false;
+  } else {
+    els.fileDot.classList.add("off");
+    els.fileStatus.innerHTML = FS_SUPPORTED
+      ? "No data file linked yet. Use <strong>Save as&hellip;</strong> to create <strong>focus.json</strong>, or <strong>Open data file</strong> for an existing one. Until then, changes are kept only in this browser."
+      : "This browser can&rsquo;t save directly to a file. Use <strong>Export JSON</strong> to download focus.json, and <strong>Open data file</strong> to import it back.";
+    els.reconnectBtn.hidden = true;
+  }
+  els.openFileBtn.style.display = FS_SUPPORTED ? "" : "";
+  els.saveAsBtn.style.display = FS_SUPPORTED ? "" : "none";
+  if (els.backupsBtn){
+    if (backupsDirHandle){
+      els.backupsBtn.hidden = false;
+      els.backupsBtn.textContent = "Backups: " + (backupsDirHandle.name || "folder") + " (auto, last 30)";
+      els.backupsBtn.title = "Dated copies (focus-YYYY-MM-DD.json) are kept here automatically. Click to choose a different folder.";
+    } else if (pendingBackupsHandle){
+      els.backupsBtn.hidden = false;
+      els.backupsBtn.textContent = "Reconnect backups folder";
+      els.backupsBtn.title = "Reconnect your backups folder so dated copies keep saving.";
+    } else if (FS_SUPPORTED){
+      els.backupsBtn.hidden = false;
+      els.backupsBtn.textContent = "Choose backups folder (optional)";
+      els.backupsBtn.title = "Pick a backups folder (e.g. a 'backups' subfolder next to focus.json). A dated copy of your data is kept there, last 30 days.";
+    } else {
+      els.backupsBtn.hidden = true;
+    }
+  }
+}
+function markSaved(where){
+  var d = new Date();
+  els.saveStatus.textContent = "Saved " + where + " at " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
+}
+function cacheSave(){
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+async function writeToHandle(handle){
+  var writable = await handle.createWritable();
+  try {
+    await writable.write(JSON.stringify(state, null, 2) + "\n");
+    await writable.close();
+  } catch (e) {
+    try { await writable.abort(); } catch (_) {}
+    throw e;
+  }
+}
+function scheduleSave(){
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveNow, 250);
+}
+async function saveNow(){
+  cacheSave();
+  if (fileHandle){
+    try {
+      await writeToHandle(fileHandle);
+      markSaved("to " + (fileHandle.name || "focus.json"));
+      await writeBackup();
+      return;
+    } catch (e) {
+      els.fileStatus.innerHTML = "Couldn&rsquo;t write to the data file (permission lost?). Your changes are kept in this browser &mdash; use <strong>Save as&hellip;</strong> or <strong>Export JSON</strong>.";
+      pendingHandle = fileHandle; fileHandle = null; setFileUI();
+    }
+  }
+  await writeBackup();
+  markSaved("in browser only");
+}
+/* Dated backup: focus-YYYY-MM-DD.json in the chosen folder, last 30 kept. Throttled to 1/min. */
+async function writeBackup(){
+  var dir = backupsDirHandle;
+  if (!dir) return;
+  var now = Date.now();
+  if (now - lastBackupAt < 60000) return;
+  try {
+    var perm = await dir.queryPermission({ mode: "readwrite" });
+    if (perm !== "granted"){
+      pendingBackupsHandle = dir; backupsDirHandle = null; setFileUI();
+      return;
+    }
+    lastBackupAt = now;
+    var fh = await dir.getFileHandle("focus-" + todayISO() + ".json", { create: true });
+    var writable = await fh.createWritable();
+    try {
+      await writable.write(JSON.stringify(state, null, 2) + "\n");
+      await writable.close();
+    } catch (e) {
+      try { await writable.abort(); } catch (_) {}
+      return;
+    }
+    var names = [];
+    for await (var h of dir.values()){
+      if (h.kind === "file" && /^focus-\d{4}-\d{2}-\d{2}\.json$/.test(h.name)) names.push(h.name);
+    }
+    names.sort();
+    while (names.length > 30){
+      var old = names.shift();
+      try { await dir.removeEntry(old); } catch (e2) { break; }
+    }
+  } catch (e) { /* backups are best-effort; never block saving */ }
+}
+async function loadFromHandle(handle){
+  var file = await handle.getFile();
+  var text = await file.text();
+  var parsed = JSON.parse(text);
+  state = normalizeState(parsed);
+  cacheSave();
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, function(ch){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch];
+  });
+}
+
+/* ---------- File buttons ---------- */
+async function openFileFlow(){
+  if (!FS_SUPPORTED){ els.importInput.click(); return; }
+  try {
+    var picked = await window.showOpenFilePicker({
+      types: [{ description: "Lil-Focus data file", accept: { "application/json": [".json"] } }],
+      multiple: false
+    });
+    if (!picked.length) return;
+    fileHandle = picked[0];
+    pendingHandle = null;
+    await idbSetHandle(fileHandle);
+    await loadFromHandle(fileHandle);
+    logEdit(null, null, selectedISO, "opened data file " + (fileHandle.name || "focus.json"));
+    await saveNow();
+    applyTheme(); applyLogVisibility(); renderAll(); setFileUI();
+  } catch (e) {
+    if (e && e.name !== "AbortError") alert("Could not open that file: " + (e.message || e));
+  }
+}
+async function saveAsFlow(){
+  if (!FS_SUPPORTED) return;
+  try {
+    var handle = await window.showSaveFilePicker({
+      suggestedName: "focus.json",
+      types: [{ description: "Lil-Focus data file", accept: { "application/json": [".json"] } }]
+    });
+    fileHandle = handle; pendingHandle = null;
+    await idbSetHandle(fileHandle);
+    await saveNow();
+    setFileUI();
+  } catch (e) {
+    if (e && e.name !== "AbortError") alert("Could not save: " + (e.message || e));
+  }
+}
+function exportFlow(){
+  var blob = new Blob([JSON.stringify(state, null, 2) + "\n"], { type: "application/json" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = "focus.json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 500);
+  markSaved("as exported focus.json");
+}
+els.openFileBtn.addEventListener("click", openFileFlow);
+els.saveAsBtn.addEventListener("click", saveAsFlow);
+els.exportBtn.addEventListener("click", exportFlow);
+els.reconnectBtn.addEventListener("click", async function(){
+  if (!pendingHandle) return;
+  try {
+    var perm = await pendingHandle.requestPermission({ mode: "readwrite" });
+    if (perm === "granted"){
+      fileHandle = pendingHandle; pendingHandle = null;
+      await idbSetHandle(fileHandle);
+      await saveNow();
+    }
+  } catch (e) {}
+  setFileUI();
+});
+if (els.backupsBtn){
+  els.backupsBtn.addEventListener("click", async function(){
+    if (!FS_SUPPORTED || !("showDirectoryPicker" in window)) return;
+    try {
+      var dir;
+      if (pendingBackupsHandle && !backupsDirHandle){
+        var perm0 = await pendingBackupsHandle.requestPermission({ mode: "readwrite" });
+        if (perm0 !== "granted") return;
+        dir = pendingBackupsHandle;
+      } else {
+        dir = await window.showDirectoryPicker({ id: "lil-focus-backups", mode: "readwrite" });
+        var perm = await dir.requestPermission({ mode: "readwrite" });
+        if (perm !== "granted") return;
+      }
+      backupsDirHandle = dir; pendingBackupsHandle = null;
+      await idbSetStored("backupsDirHandle", dir);
+      lastBackupAt = 0;
+      await writeBackup();
+      setFileUI();
+    } catch (e) {
+      if (e && e.name !== "AbortError") { /* silent: backups are optional */ }
+    }
+  });
+}
+els.importInput.addEventListener("change", async function(){
+  var f = els.importInput.files && els.importInput.files[0];
+  els.importInput.value = "";
+  if (!f) return;
+  try {
+    var parsed = JSON.parse(await f.text());
+    state = normalizeState(parsed);
+    applyTheme(); applyLogVisibility(); renderAll(); scheduleSave();
+    els.fileStatus.innerHTML = "Imported <strong>" + escapeHtml(f.name) + "</strong>. Use <strong>Export JSON</strong> to save future changes back to a file.";
+  } catch (e) {
+    alert("That file is not valid focus.json data.");
+  }
+});
+
+/* ---------- Theme ---------- */
+function applyTheme(){
+  document.documentElement.setAttribute("data-theme", state.theme);
+  document.documentElement.setAttribute("data-accent", state.accent);
+  els.themeSelect.value = state.theme;
+  els.accentSelect.value = state.accent;
+}
+els.themeSelect.addEventListener("change", function(){
+  state.theme = els.themeSelect.value; applyTheme(); scheduleSave();
+});
+els.accentSelect.addEventListener("change", function(){
+  state.accent = els.accentSelect.value; applyTheme(); scheduleSave();
+});
+if (els.printMonthlyBtn){
+  els.printMonthlyBtn.addEventListener("click", function(){ window.print(); });
+}
+
+/* ---------- Core actions ---------- */
+function canEditDate(iso, c){
+  if (!iso) return false;
+  if (iso > todayISO()) return false;                 // never the future
+  if (c){
+    if (isDone(c.id, iso)) return true;               // legacy tick on a now-rest day can still be unticked
+    if (!isScheduled(c, iso)) return false;           // rest day: doesn't count, nothing to tick
+    if (isExcused(c, iso)) return false;              // excused days are not tickable
+  }
+  return true;
+}
+/* Clicking a day before the current start date moves the start back to that day. */
+function ensureStarted(c, iso){
+  if (iso < c.created){
+    c.created = iso;
+    logEdit(c.id, c.name, iso, "start date moved earlier to " + iso);
+  }
+}
+function applyCheck(c, iso, value, opts){
+  opts = opts || {};
+  if (!canEditDate(iso, c)) return false;
+  var prev = isDone(c.id, iso);
+  if (prev === value) return false;
+  ensureStarted(c, iso);
+  if (!state.checks[c.id]) state.checks[c.id] = {};
+  var prevReason = reasonFor(c, iso) || null;
+  if (value){
+    state.checks[c.id][iso] = true;
+    if (state.missReasons[c.id]) delete state.missReasons[c.id][iso];
+  } else {
+    delete state.checks[c.id][iso];
+  }
+  var extra = { prev: prev, batch: opts.batch || null };
+  if (prevReason) extra.prevReason = prevReason;
+  logEdit(c.id, c.name, iso, value ? "marked done" : "marked not done", extra);
+  scheduleSave();
+  if (!opts.deferRender) renderAll();
+  return true;
+}
+function setCheck(c, iso, value){
+  applyCheck(c, iso, value, {});
+}
+function toggleCheck(c, iso){
+  setCheck(c, iso, !isDone(c.id, iso));
+}
+function applyExcused(c, iso, value, opts){
+  opts = opts || {};
+  if (iso > todayISO() || !isScheduled(c, iso)) return false;
+  if (!state.excused[c.id]) state.excused[c.id] = {};
+  var prev = !!state.excused[c.id][iso];
+  if (prev === value) return false;
+  ensureStarted(c, iso);
+  if (value){
+    state.excused[c.id][iso] = true;
+    if (state.checks[c.id]) delete state.checks[c.id][iso];
+  } else {
+    delete state.excused[c.id][iso];
+  }
+  logEdit(c.id, c.name, iso, value ? "marked excused (sick / travel / etc.)" : "excuse removed");
+  scheduleSave();
+  if (!opts.deferRender) renderAll();
+  return true;
+}
+function setExcused(c, iso, value){
+  applyExcused(c, iso, value, {});
+}
+var MISS_REASONS = ["sick", "travel", "forgot", "chose not", "other"];
+function setMissReason(c, iso, reason){
+  if (iso >= todayISO() || iso < c.created || !isScheduled(c, iso)) return;
+  if (!state.missReasons[c.id]) state.missReasons[c.id] = {};
+  var prev = state.missReasons[c.id][iso] || "";
+  if (prev === reason) return;
+  if (reason) state.missReasons[c.id][iso] = reason;
+  else delete state.missReasons[c.id][iso];
+  logEdit(c.id, c.name, iso, reason ? "miss reason: " + reason : "miss reason cleared");
+  scheduleSave();
+  renderAll();
+}
+/* Undo: latest tick entry; if it came from a drag, the whole drag batch reverts together. */
+function latestUndoable(){
+  for (var i = state.editLog.length - 1; i >= 0; i--){
+    var e = state.editLog[i];
+    if (e && !e.undone && e.consistencyId && typeof e.prev === "boolean" &&
+        (e.action === "marked done" || e.action === "marked not done")) return e;
+  }
+  return null;
+}
+function undoBatchEntries(first){
+  var batch = first.batch || null;
+  return state.editLog.filter(function(e){
+    return e && !e.undone && e.consistencyId && typeof e.prev === "boolean" &&
+      (e.action === "marked done" || e.action === "marked not done") &&
+      (batch ? e.batch === batch : e === first);
+  });
+}
+function undoLastTick(){
+  var first = latestUndoable();
+  if (!first) return;
+  var entries = undoBatchEntries(first);
+  for (var j = entries.length - 1; j >= 0; j--){
+    var e = entries[j];
+    e.undone = true;
+    var c = consistencyById(e.consistencyId);
+    if (!c) continue;
+    if (!state.checks[c.id]) state.checks[c.id] = {};
+    if (e.prev) state.checks[c.id][e.date] = true;
+    else delete state.checks[c.id][e.date];
+    if (e.prevReason){
+      if (!state.missReasons[c.id]) state.missReasons[c.id] = {};
+      state.missReasons[c.id][e.date] = e.prevReason;
+    }
+  }
+  logEdit(first.consistencyId, first.consistencyName, first.date,
+    entries.length > 1 ? "undo drag (" + entries.length + " boxes)" : "undo last tick");
+  scheduleSave();
+  renderAll();
+}
+if (els.undoBtn){
+  els.undoBtn.addEventListener("click", undoLastTick);
+}
+
+var newScheduleDays = [0,1,2,3,4,5,6];
+function renderNewScheduleChips(){
+  var wrap = els.newScheduleChips;
+  if (!wrap) return;
+  wrap.innerHTML = "";
+  DOWS_SHORT.forEach(function(label, d){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "day-chip" + (newScheduleDays.indexOf(d) >= 0 ? " selected" : "");
+    b.textContent = label;
+    b.setAttribute("aria-pressed", newScheduleDays.indexOf(d) >= 0 ? "true" : "false");
+    b.title = DOWS[d] + (newScheduleDays.indexOf(d) >= 0 ? " counts" : " is a rest day");
+    b.addEventListener("click", function(){
+      var i = newScheduleDays.indexOf(d);
+      if (i >= 0){
+        if (newScheduleDays.length <= 1) return; // keep at least one counted day
+        newScheduleDays.splice(i, 1);
+      } else {
+        newScheduleDays.push(d);
+        newScheduleDays.sort(function(a, b2){ return a - b2; });
+      }
+      renderNewScheduleChips();
+    });
+    wrap.appendChild(b);
+  });
+}
+function resetAddFormOptions(){
+  newScheduleDays = [0,1,2,3,4,5,6];
+  if (els.newStartDate){
+    els.newStartDate.value = todayISO();
+    els.newStartDate.max = todayISO();
+  }
+  if (els.addAdvanced) els.addAdvanced.removeAttribute("open");
+  renderNewScheduleChips();
+}
+
+els.addForm.addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var name = els.newNameInput.value.trim();
+  els.addError.textContent = "";
+  if (!name){ els.addError.textContent = "Give it a name first."; return; }
+  var dup = state.consistencies.some(function(c){ return !c.archived && c.name.toLowerCase() === name.toLowerCase(); });
+  if (dup){ els.addError.textContent = "You already have an active consistency called \u201C" + name + "\u201D."; return; }
+  var startISO = (els.newStartDate && els.newStartDate.value) ? els.newStartDate.value : todayISO();
+  if (startISO > todayISO()){
+    els.addError.textContent = "Start date can\u2019t be in the future \u2014 it hasn\u2019t happened yet.";
+    return;
+  }
+  if (!newScheduleDays.length){
+    els.addError.textContent = "Pick at least one weekday that counts, or leave them all on for every day.";
+    return;
+  }
+  var c = {
+    id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+        : "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+    name: name,
+    created: startISO,
+    weekdays: newScheduleDays.slice(),
+    archived: false,
+    archivedAt: null
+  };
+  state.consistencies.push(c);
+  if (!state.checks[c.id]) state.checks[c.id] = {};
+  if (!state.excused[c.id]) state.excused[c.id] = {};
+  if (!state.missReasons[c.id]) state.missReasons[c.id] = {};
+  logEdit(c.id, c.name, c.created,
+    startISO < todayISO() ? "consistency created (backdated start)" : "consistency created (starts today)");
+  els.newNameInput.value = "";
+  resetAddFormOptions();
+  scheduleSave();
+  renderAll();
+});
+
+/* ---------- Day panel ---------- */
+function selectDate(iso, opts){
+  if (iso > todayISO()) return; // future can never be selected for editing
+  selectedISO = iso;
+  var d = parseISODate(iso);
+  viewYear = d.getFullYear(); viewMonth = d.getMonth();
+  renderDayPanel(); renderCalendar(); renderChart(); renderHeatmaps();
+  if (opts && opts.scrollChart) scrollChartToDate(iso, true);
+}
+els.prevDayBtn.addEventListener("click", function(){ selectDate(addDaysISO(selectedISO, -1), { scrollChart: true }); });
+els.nextDayBtn.addEventListener("click", function(){ selectDate(addDaysISO(selectedISO, 1), { scrollChart: true }); });
+els.todayBtn.addEventListener("click", function(){ selectDate(todayISO(), { scrollChart: true }); });
+els.prevMonthBtn.addEventListener("click", function(){
+  viewMonth--; if (viewMonth < 0){ viewMonth = 11; viewYear--; }
+  renderCalendar();
+});
+els.nextMonthBtn.addEventListener("click", function(){
+  var t = parseISODate(todayISO());
+  if (viewYear === t.getFullYear() && viewMonth >= t.getMonth()) return; // never past this month
+  viewMonth++; if (viewMonth > 11){ viewMonth = 0; viewYear++; }
+  renderCalendar();
+});
+els.journalInput.addEventListener("change", function(){
+  var val = els.journalInput.value.trim();
+  var prev = state.notes[selectedISO] || "";
+  if (val === prev) return;
+  if (!canEditDate(selectedISO, null)) return;
+  if (val) state.notes[selectedISO] = val; else delete state.notes[selectedISO];
+  logEdit(null, null, selectedISO, val ? "journal note edited" : "journal note cleared");
+  scheduleSave();
+  renderDayPanelMeta(); renderLog();
+});
+els.journalInput.addEventListener("input", function(){
+  // Persist while typing, without re-rendering (would steal focus).
+  var val = els.journalInput.value.trim();
+  if (val) state.notes[selectedISO] = val; else delete state.notes[selectedISO];
+  scheduleSave();
+});
+
+function renderDayPanelMeta(){
+  var last = lastEditForDay(selectedISO);
+  var parts = [];
+  if (last) parts.push("Last edited " + last.atLocal + (last.action ? " &mdash; " + escapeHtml(last.action) : ""));
+  parts.push(canEditDate(selectedISO, null) ? "Past / today &mdash; editable." : "Not editable.");
+  els.dayEditedMeta.innerHTML = parts.join(" ");
+}
+function renderDayPanel(){
+  var today = todayISO();
+  els.selectedDate.textContent = prettyDate(selectedISO);
+  var d = parseISODate(selectedISO);
+  els.selectedDow.textContent = DOWS[d.getDay()] + (selectedISO === today ? " \u00B7 today" : "");
+  els.nextDayBtn.disabled = selectedISO >= today;
+  els.todayBtn.disabled = selectedISO === today;
+  els.futureNote.style.display = selectedISO >= today ? "" : "none";
+
+  // Missed-because tags for the selected day (the tick boxes themselves live on the chart).
+  var wrap = els.missReasonsList;
+  if (wrap){
+    wrap.innerHTML = "";
+    if (selectedISO < today){
+      var missed = activeConsistencies().filter(function(c){
+        return selectedISO >= c.created && isScheduled(c, selectedISO) &&
+          !isExcused(c, selectedISO) && !isDone(c.id, selectedISO);
+      });
+      if (!missed.length){
+        wrap.innerHTML = '<div class="small muted">Nothing missed on this day.</div>';
+      } else {
+        missed.forEach(function(c){
+          var row = document.createElement("div");
+          row.className = "reason-row";
+          var nm = document.createElement("span");
+          nm.className = "rname";
+          nm.textContent = c.name;
+          var sel = document.createElement("select");
+          sel.setAttribute("aria-label", "Why was " + c.name + " missed on " + selectedISO + "?");
+          var placeholder = document.createElement("option");
+          placeholder.value = "";
+          placeholder.textContent = "Missed because\u2026";
+          sel.appendChild(placeholder);
+          MISS_REASONS.forEach(function(r){
+            var o = document.createElement("option");
+            o.value = r;
+            o.textContent = r.charAt(0).toUpperCase() + r.slice(1);
+            sel.appendChild(o);
+          });
+          sel.value = reasonFor(c, selectedISO);
+          sel.addEventListener("change", function(){ setMissReason(c, selectedISO, sel.value); });
+          row.appendChild(nm);
+          row.appendChild(sel);
+          wrap.appendChild(row);
+        });
+      }
+    } else {
+      wrap.innerHTML = '<div class="small muted">Reasons appear here after a day is missed.</div>';
+    }
+  }
+
+  if (document.activeElement !== els.journalInput){
+    els.journalInput.value = state.notes[selectedISO] || "";
+  }
+  els.journalInput.disabled = !canEditDate(selectedISO, null);
+  renderDayPanelMeta();
+}
+function updateUndoButton(){
+  if (!els.undoBtn) return;
+  var undoFirst = latestUndoable();
+  if (undoFirst){
+    var batchEntries = undoBatchEntries(undoFirst);
+    els.undoBtn.disabled = false;
+    els.undoBtn.textContent = batchEntries.length > 1
+      ? "Undo last drag (" + batchEntries.length + " boxes)"
+      : "Undo last tick";
+    els.undoBtn.title = "Undo: " + (undoFirst.consistencyName || "") + " \u2014 " +
+      (undoFirst.action || "") + " for " + prettyDate(undoFirst.date);
+  } else {
+    els.undoBtn.disabled = true;
+    els.undoBtn.textContent = "Undo last tick";
+    els.undoBtn.title = "No tick to undo yet. (Ticks made before Undo existed can\u2019t be undone.)";
+  }
+}
+
+/* ---------- Mini month calendar ---------- */
+function renderCalendar(){
+  var today = todayISO();
+  var t = parseISODate(today);
+  els.monthName.textContent = MONTHS[viewMonth] + " " + viewYear;
+  els.nextMonthBtn.disabled = (viewYear === t.getFullYear() && viewMonth >= t.getMonth());
+
+  var grid = els.calGrid;
+  grid.innerHTML = "";
+  ["Su","Mo","Tu","We","Th","Fr","Sa"].forEach(function(x){
+    var s = document.createElement("div"); s.className = "cal-dow"; s.textContent = x; grid.appendChild(s);
+  });
+  var first = new Date(viewYear, viewMonth, 1, 12);
+  var startDow = first.getDay();
+  var daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+  for (var i = 0; i < startDow; i++){
+    var b = document.createElement("div"); b.className = "cal-day blank"; grid.appendChild(b);
+  }
+  var anyNotesOrChecks = function(iso){
+    if (state.notes[iso]) return true;
+    var ids = Object.keys(state.checks);
+    for (var j = 0; j < ids.length; j++) if (isDone(ids[j], iso)) return true;
+    return false;
+  };
+  for (var day = 1; day <= daysInMonth; day++){
+    (function(day){
+      var iso = toISODate(new Date(viewYear, viewMonth, day, 12));
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cal-day" + (iso === today ? " today" : "") + (iso === selectedISO ? " selected" : "");
+      btn.disabled = iso > today; // future days locked
+      var inner = document.createElement("span");
+      if (anyNotesOrChecks(iso)) inner.className = "has-dot";
+      inner.textContent = day;
+      btn.appendChild(inner);
+      btn.title = prettyDate(iso) + (iso > today ? " (future \u2014 locked)" : "");
+      btn.setAttribute("aria-label", prettyDate(iso));
+      btn.addEventListener("click", function(){ selectDate(iso, { scrollChart: true }); });
+      grid.appendChild(btn);
+    })(day);
+  }
+}
+
+/* ---------- Summary ---------- */
+function renderSummary(){
+  var act = activeConsistencies();
+  var today = todayISO();
+  els.statActive.textContent = act.length;
+  els.statActiveSub.textContent = act.length
+    ? act.length + " tracked on their scheduled days, open-ended \u2014 no end date, just tick each counted day off"
+    : "Add your first one below";
+  if (act.length){
+    var sum = 0;
+    act.forEach(function(c){ sum += stats30(c).pct; });
+    var overall = Math.round(sum / act.length);
+    els.statOverall.textContent = overall + "%";
+    els.statOverallSub.textContent = "Average completion across active consistencies (scheduled, non-excused days in each last-30-days window)";
+  } else {
+    els.statOverall.textContent = "\u2014";
+    els.statOverallSub.textContent = "Percent of days completed, averaged across consistencies";
+  }
+  var allStreak = overallStreak();
+  if (els.statAllStreak){
+    els.statAllStreak.textContent = String(allStreak.count);
+    if (allStreak.count && allStreak.start){
+      var fmtShort = function(iso){
+        var d = parseISODate(iso);
+        return MONTHS_SHORT[d.getMonth()] + " " + d.getDate();
+      };
+      els.statAllStreakSub.textContent = (allStreak.count === 1 ? "day" : "days") +
+        " with everything checked \u00B7 " + fmtShort(allStreak.start) + " \u2013 " + fmtShort(allStreak.end);
+    } else {
+      els.statAllStreakSub.textContent = act.length
+        ? "No all-checked run yet \u2014 a day counts when every counted consistency is done"
+        : "Add a consistency to start one";
+    }
+  }
+  var countedToday = act.filter(function(c){
+    return today >= c.created && isScheduled(c, today) && !isExcused(c, today);
+  });
+  var doneToday = countedToday.filter(function(c){ return isDone(c.id, today); }).length;
+  els.statTodayLabel.textContent = "Today \u00B7 " + MONTHS_SHORT[parseISODate(today).getMonth()] + " " + parseISODate(today).getDate();
+  els.statToday.textContent = doneToday + " / " + countedToday.length;
+  els.statTodaySub.textContent = !act.length
+    ? "Nothing tracked yet"
+    : countedToday.length === 0
+      ? "Rest / excused day for everything tracked"
+      : doneToday === countedToday.length
+        ? "All done for today"
+        : "Tick them off in the Day panel";
+}
+
+/* ---------- Heatmap (last 12 months, GitHub-style) ---------- */
+/* Drag-paint: press on a box, sweep across others — every box takes the first box's new state. */
+var paintDrag = null;        // {target, startISO, batch}
+var suppressClickKey = null; // "consistencyId|iso" whose trailing click is the drag's own
+document.addEventListener("pointerup", function(){
+  if (!paintDrag) return;
+  var was = paintDrag;
+  paintDrag = null;
+  if (suppressClickKey){
+    var k = suppressClickKey;
+    setTimeout(function(){ if (suppressClickKey === k) suppressClickKey = null; }, 120);
+  }
+  selectDate(was.startISO);
+  renderAll();
+});
+function paintCell(c, iso, cellEl){
+  if (!paintDrag) return;
+  if (paintDrag.mode === "excuse"){
+    if (isExcused(c, iso) === paintDrag.target) return;
+    var changedEx = applyExcused(c, iso, paintDrag.target, { deferRender: true });
+    if (changedEx && cellEl){
+      cellEl.classList.toggle("excused", paintDrag.target);
+      if (paintDrag.target) cellEl.classList.remove("done");
+    }
+    return;
+  }
+  if (isDone(c.id, iso) === paintDrag.target) return;
+  var changed = applyCheck(c, iso, paintDrag.target, { batch: paintDrag.batch, deferRender: true });
+  if (changed && cellEl) cellEl.classList.toggle("done", paintDrag.target);
+}
+
+/* Chart click mode: "tick" (default) or "excuse" — what clicking/dragging boxes does. */
+var chartMode = "tick";
+function setChartMode(mode){
+  chartMode = mode;
+  if (els.modeTickBtn){
+    els.modeTickBtn.classList.toggle("is-active", mode === "tick");
+    els.modeTickBtn.setAttribute("aria-pressed", mode === "tick" ? "true" : "false");
+  }
+  if (els.modeExcuseBtn){
+    els.modeExcuseBtn.classList.toggle("is-active", mode === "excuse");
+    els.modeExcuseBtn.setAttribute("aria-pressed", mode === "excuse" ? "true" : "false");
+  }
+  renderChart();
+  renderHeatmaps();
+}
+if (els.modeTickBtn) els.modeTickBtn.addEventListener("click", function(){ setChartMode("tick"); });
+if (els.modeExcuseBtn) els.modeExcuseBtn.addEventListener("click", function(){ setChartMode("excuse"); });
+function scrollChartToDate(iso, smooth){
+  var sc = els.chartScroll;
+  if (!sc) return;
+  var th = els.chartHeadRow ? els.chartHeadRow.querySelector('th[data-date="' + iso + '"]') : null;
+  if (!th){ sc.scrollLeft = 0; return; } // before the chart's range: go to its oldest edge
+  var cRect = sc.getBoundingClientRect();
+  var tRect = th.getBoundingClientRect();
+  var desired = sc.scrollLeft + (tRect.left - cRect.left) - 266;
+  if (desired < 0) desired = 0;
+  if (smooth && sc.scrollTo) sc.scrollTo({ left: desired, behavior: "smooth" });
+  else sc.scrollLeft = desired;
+}
+function scrollToToday(smooth){
+  scrollChartToDate(todayISO(), smooth);
+}
+if (els.todayJumpBtn){
+  els.todayJumpBtn.addEventListener("click", function(){
+    selectDate(todayISO());
+    scrollToToday(true);
+  });
+}
+
+/* ---------- Unified chart: rows = consistencies, columns = days (last 12 months) ---------- */
+function chartDates(){
+  var t = parseISODate(todayISO());
+  var start = new Date(t.getFullYear(), t.getMonth() - 11, 1, 12);
+  var dates = [];
+  var iso = toISODate(start);
+  var end = todayISO();
+  while (iso <= end){
+    dates.push(iso);
+    iso = addDaysISO(iso, 1);
+  }
+  return dates;
+}
+function chartStatsLine(c){
+  var s30 = stats30(c);
+  return s30.pct + "% last 30d \u00B7 streak " + streak(c) + " \u00B7 " + totalDone(c) + " total";
+}
+function buildChartCell(c, iso, today){
+  var td = document.createElement("td");
+  var dObj = parseISODate(iso);
+  td.className = "chart-cell-td"
+    + (dObj.getDate() === 1 ? " month-start" : "")
+    + (iso === today ? " is-today-col" : "")
+    + (iso === selectedISO ? " is-selected-col" : "");
+  var cell = document.createElement("button");
+  cell.type = "button";
+  var done = isDone(c.id, iso);
+  var before = iso < c.created;
+  var rest = !isScheduled(c, iso);
+  var excused = isExcused(c, iso);
+  var reason = reasonFor(c, iso);
+  var editable = canEditDate(iso, c);
+  var excuseEditable = iso <= today && isScheduled(c, iso);
+  cell.className = "chart-cell"
+    + (done ? " done" : excused ? " excused" : before ? " before" : rest ? " rest" : "")
+    + (iso === today ? " today" : "")
+    + ((editable || (chartMode === "excuse" && excuseEditable)) ? " clickable" : "");
+  var suffix = before ? " (before this consistency started)"
+    : done ? " \u2014 done"
+    : excused ? " \u2014 excused (not counted)"
+    : rest ? " \u2014 rest day (not scheduled)"
+    : " \u2014 not done" + (reason ? " (" + reason + ")" : "");
+  cell.title = c.name + " \u00B7 " + prettyDate(iso) + suffix +
+    (chartMode === "excuse" && excuseEditable ? " \u00B7 Excuse mode: click to " + (excused ? "remove excuse" : "excuse") : "");
+  cell.setAttribute("aria-label", cell.title);
+  if (chartMode === "excuse" ? !excuseEditable : !editable) cell.disabled = true;
+  cell.addEventListener("pointerdown", function(e){
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (chartMode === "excuse"){
+      if (!excuseEditable) return;
+      e.preventDefault();
+      paintDrag = { mode: "excuse", target: !isExcused(c, iso), startISO: iso, batch: "drag" + Date.now() };
+      suppressClickKey = c.id + "|" + iso;
+      paintCell(c, iso, cell);
+      return;
+    }
+    if (!editable) return;
+    e.preventDefault();
+    paintDrag = { mode: "tick", target: !done, startISO: iso, batch: "drag" + Date.now() };
+    suppressClickKey = c.id + "|" + iso;
+    paintCell(c, iso, cell);
+  });
+  cell.addEventListener("pointerenter", function(){
+    if (paintDrag) paintCell(c, iso, cell);
+  });
+  cell.addEventListener("click", function(e){
+    var key = c.id + "|" + iso;
+    if (suppressClickKey === key){
+      suppressClickKey = null;
+      selectDate(iso);
+      return;
+    }
+    selectDate(iso);
+    if (e.detail === 0){ // keyboard activation (Enter/Space)
+      if (chartMode === "excuse") setExcused(c, iso, !isExcused(c, iso));
+      else toggleCheck(c, iso);
+    }
+  });
+  td.appendChild(cell);
+  return td;
+}
+function buildChartRow(c, archived, dates, today){
+  var tr = document.createElement("tr");
+  if (archived) tr.className = "row-archived";
+
+  var head = document.createElement("td");
+  head.className = "sticky-col";
+  var nameEl = document.createElement("div");
+  nameEl.className = "chart-name";
+  nameEl.textContent = c.name;
+  var titleLine = document.createElement("div");
+  titleLine.className = "chart-title-line";
+  titleLine.appendChild(nameEl);
+  var statsLine = document.createElement("span");
+  statsLine.className = "chart-meta";
+  statsLine.textContent = chartStatsLine(c);
+  titleLine.appendChild(statsLine);
+  var schedLine = document.createElement("div");
+  schedLine.className = "chart-meta";
+  schedLine.textContent = "Since " + c.created + " \u00B7 counts: " + scheduleLabel(c);
+  head.appendChild(titleLine);
+  head.appendChild(schedLine);
+
+  var details = document.createElement("details");
+  details.className = "chart-manage";
+  var summary = document.createElement("summary");
+  summary.textContent = "Schedule & actions";
+  details.appendChild(summary);
+
+  var schedBody = document.createElement("div");
+  schedBody.className = "schedule-body";
+  var schedHint = document.createElement("span");
+  schedHint.textContent = "Days that count (off = rest day):";
+  schedBody.appendChild(schedHint);
+  var chips = document.createElement("span");
+  chips.className = "chips";
+  DOWS_SHORT.forEach(function(label, d){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "day-chip" + (normalizeWeekdays(c.weekdays).indexOf(d) >= 0 ? " selected" : "");
+    b.textContent = label;
+    b.setAttribute("aria-pressed", normalizeWeekdays(c.weekdays).indexOf(d) >= 0 ? "true" : "false");
+    b.title = DOWS[d];
+    b.addEventListener("click", function(){
+      if (!c.weekdays) c.weekdays = [0,1,2,3,4,5,6];
+      var i = c.weekdays.indexOf(d);
+      if (i >= 0){
+        if (c.weekdays.length <= 1) return;
+        c.weekdays.splice(i, 1);
+      } else {
+        c.weekdays.push(d);
+        c.weekdays.sort(function(a, b2){ return a - b2; });
+      }
+      b.classList.toggle("selected", c.weekdays.indexOf(d) >= 0);
+      b.setAttribute("aria-pressed", c.weekdays.indexOf(d) >= 0 ? "true" : "false");
+      schedLine.textContent = "Since " + c.created + " \u00B7 counts: " + scheduleLabel(c);
+      statsLine.textContent = chartStatsLine(c);
+      var rowEl = b.closest("tr");
+      if (rowEl){
+        var oldCells = rowEl.querySelectorAll("td.chart-cell-td");
+        Array.prototype.forEach.call(oldCells, function(n){ n.remove(); });
+        var t2 = todayISO();
+        chartDates().forEach(function(iso2){ rowEl.appendChild(buildChartCell(c, iso2, t2)); });
+      }
+      logEdit(c.id, c.name, todayISO(), "schedule changed: " + scheduleLabel(c));
+      scheduleSave();
+      renderSummary(); renderDayPanel(); renderMonthly();
+    });
+    chips.appendChild(b);
+  });
+  schedBody.appendChild(chips);
+  details.appendChild(schedBody);
+
+  var actions = document.createElement("div");
+  actions.className = "chart-actions";
+  if (!archived){
+    var archBtn = document.createElement("button");
+    archBtn.type = "button"; archBtn.className = "btn btn-small";
+    archBtn.textContent = "Archive";
+    archBtn.title = "Hide it from daily tracking. History is kept and you can restore it.";
+    archBtn.addEventListener("click", function(){
+      c.archived = true; c.archivedAt = todayISO();
+      logEdit(c.id, c.name, todayISO(), "archived (hidden, history kept)");
+      scheduleSave(); renderAll();
+    });
+    actions.appendChild(archBtn);
+  } else {
+    var restoreBtn = document.createElement("button");
+    restoreBtn.type = "button"; restoreBtn.className = "btn btn-small";
+    restoreBtn.textContent = "Restore";
+    restoreBtn.addEventListener("click", function(){
+      c.archived = false; c.archivedAt = null;
+      logEdit(c.id, c.name, todayISO(), "restored from archive");
+      scheduleSave(); renderAll();
+    });
+    actions.appendChild(restoreBtn);
+    var delBtn = document.createElement("button");
+    delBtn.type = "button"; delBtn.className = "btn btn-small btn-danger";
+    delBtn.textContent = "Delete permanently";
+    delBtn.title = "Erases this consistency and all its history. Archive instead if you might want it back.";
+    delBtn.addEventListener("click", function(){
+      if (!window.confirm("Delete \u201C" + c.name + "\u201D permanently?\n\nThis erases it and all of its history. This cannot be undone. (Archive keeps the history.)")) return;
+      state.consistencies = state.consistencies.filter(function(x){ return x.id !== c.id; });
+      delete state.checks[c.id];
+      delete state.excused[c.id];
+      delete state.missReasons[c.id];
+      logEdit(c.id, c.name, todayISO(), "deleted permanently (history erased)");
+      scheduleSave(); renderAll();
+    });
+    actions.appendChild(delBtn);
+  }
+  details.appendChild(actions);
+  head.appendChild(details);
+  tr.appendChild(head);
+
+  dates.forEach(function(iso){ tr.appendChild(buildChartCell(c, iso, today)); });
+  return tr;
+}
+function renderChart(){
+  if (!els.chartBody || !els.chartHeadRow) return;
+  updateUndoButton();
+  var today = todayISO();
+  var dates = chartDates();
+
+  var head = els.chartHeadRow;
+  head.innerHTML = "";
+  var corner = document.createElement("th");
+  corner.className = "sticky-col chart-corner";
+  corner.textContent = "Consistency";
+  head.appendChild(corner);
+  dates.forEach(function(iso){
+    var dObj = parseISODate(iso);
+    var th = document.createElement("th");
+    th.className = "chart-date"
+      + (dObj.getDate() === 1 ? " month-start" : "")
+      + (iso === today ? " is-today-col" : "")
+      + (iso === selectedISO ? " is-selected-col" : "");
+    th.title = prettyDate(iso);
+    th.dataset.date = iso;
+    var sp = document.createElement("span");
+    sp.textContent = MONTHS_SHORT[dObj.getMonth()] + " " + dObj.getDate();
+    th.appendChild(sp);
+    head.appendChild(th);
+  });
+
+  var body = els.chartBody;
+  body.innerHTML = "";
+  var hasAny = state.consistencies.length > 0;
+  if (els.chartTable) els.chartTable.style.display = hasAny ? "" : "none";
+  if (els.chartEmpty) els.chartEmpty.hidden = hasAny;
+  if (!hasAny) return;
+
+  var act = activeConsistencies();
+  var arch = state.consistencies.filter(function(c){ return c.archived; });
+  act.forEach(function(c){ body.appendChild(buildChartRow(c, false, dates, today)); });
+  if (arch.length){
+    var divRow = document.createElement("tr");
+    divRow.className = "chart-divider";
+    var divTd = document.createElement("td");
+    divTd.colSpan = dates.length + 1;
+    divTd.textContent = "Archived \u2014 hidden from the Day panel, history kept";
+    divRow.appendChild(divTd);
+    body.appendChild(divRow);
+    arch.forEach(function(c){ body.appendChild(buildChartRow(c, true, dates, today)); });
+  }
+}
+
+/* ---------- Overall heatmap (below the chart): one grid, all consistencies combined ---------- */
+function overallDayStats(iso){
+  var denom = 0, done = 0;
+  activeConsistencies().forEach(function(c){
+    if (iso >= c.created && isScheduled(c, iso) && !isExcused(c, iso)){
+      denom++;
+      if (isDone(c.id, iso)) done++;
+    }
+  });
+  var pct = denom ? Math.round(done * 100 / denom) : 0;
+  var level = 0;
+  if (denom && done){
+    if (pct >= 100) level = 4;
+    else if (pct >= 67) level = 3;
+    else if (pct >= 34) level = 2;
+    else level = 1;
+  }
+  return { done: done, denom: denom, pct: pct, level: level };
+}
+function overallRangeStats(startISO, endISO){
+  var done = 0, denom = 0;
+  activeConsistencies().forEach(function(c){
+    var s = statsRange(c, startISO, endISO);
+    done += s.done;
+    denom += s.denom;
+  });
+  return { done: done, denom: denom, pct: denom ? Math.round(done * 100 / denom) : 0 };
+}
+/* All-done streak: consecutive counted days where EVERY counted consistency was done.
+   Days with nothing counted (all rest/excused) are skipped, and today not being
+   finished yet doesn't break it (same rule as the per-consistency streaks). */
+function overallStreak(){
+  var act = activeConsistencies();
+  if (!act.length) return { count: 0, start: null, end: null };
+  var minCreated = act[0].created;
+  act.forEach(function(c){ if (c.created < minCreated) minCreated = c.created; });
+  var cursor = todayISO();
+  var count = 0, seenCounted = false, newest = null, oldest = null, guard = 0;
+  while (cursor >= minCreated && guard++ < 10000){
+    var st = overallDayStats(cursor);
+    if (st.denom > 0){
+      if (st.done === st.denom){
+        count++;
+        if (!newest) newest = cursor;
+        oldest = cursor;
+      } else if (!(!seenCounted && cursor === todayISO())){
+        break; // an incomplete counted day (not just today pending) ends the run
+      }
+      seenCounted = true;
+    }
+    cursor = addDaysISO(cursor, -1);
+  }
+  return { count: count, start: oldest, end: newest };
+}
+function buildOverallHeatmap(){
+  var block = document.createElement("article");
+  block.className = "card";
+
+  var today = todayISO();
+  var td0 = parseISODate(today);
+  var startDate = new Date(td0.getFullYear(), td0.getMonth() - 11, 1, 12);
+  var r12 = overallRangeStats(toISODate(startDate), today);
+  var r30 = overallRangeStats(addDaysISO(today, -29), today);
+
+  var head = document.createElement("div");
+  head.className = "hm-block-head";
+  var nameEl = document.createElement("span");
+  nameEl.className = "card-name";
+  nameEl.textContent = "All consistencies combined";
+  var statsEl = document.createElement("span");
+  statsEl.className = "small muted";
+  statsEl.textContent = "last 12 months " + r12.pct + "% \u00B7 last 30 days " + r30.pct + "% \u00B7 " +
+    r12.done + " of " + r12.denom + " counted ticks";
+  head.appendChild(nameEl);
+  head.appendChild(statsEl);
+  block.appendChild(head);
+
+  var wrap = document.createElement("div");
+  wrap.className = "hm-scroll";
+  var inner = document.createElement("div");
+  inner.className = "hm-inner";
+
+  var startISO = addDaysISO(toISODate(startDate), -startDate.getDay());
+  var weeks = [];
+  var cursor = startISO;
+  var endISO = addDaysISO(today, 6 - td0.getDay());
+  while (cursor <= endISO){
+    var week = [];
+    for (var i = 0; i < 7; i++) week.push(addDaysISO(cursor, i));
+    weeks.push(week);
+    cursor = addDaysISO(cursor, 7);
+  }
+
+  var monthsRow = document.createElement("div");
+  monthsRow.className = "hm-months";
+  var prevMonth = -1;
+  weeks.forEach(function(week){
+    var cell = document.createElement("div");
+    cell.className = "hm-month-cell";
+    var sun = parseISODate(week[0]);
+    if (sun.getMonth() !== prevMonth){
+      prevMonth = sun.getMonth();
+      if (week[0] >= toISODate(startDate) || sun.getDate() <= 7){
+        var lab = document.createElement("span");
+        lab.className = "hm-month-label";
+        lab.textContent = MONTHS_SHORT[sun.getMonth()];
+        cell.appendChild(lab);
+      }
+    }
+    monthsRow.appendChild(cell);
+  });
+  inner.appendChild(monthsRow);
+
+  var body = document.createElement("div");
+  body.className = "hm-body";
+  var dows = document.createElement("div");
+  dows.className = "hm-dows";
+  ["Sun","Mon","","Wed","","Fri",""].forEach(function(x){
+    var s = document.createElement("span"); s.textContent = x; dows.appendChild(s);
+  });
+  body.appendChild(dows);
+
+  var weeksEl = document.createElement("div");
+  weeksEl.className = "hm-weeks";
+  weeks.forEach(function(week){
+    var wEl = document.createElement("div");
+    wEl.className = "hm-week";
+    week.forEach(function(iso){
+      var cell = document.createElement("button");
+      cell.type = "button";
+      var future = iso > today;
+      var st = future ? null : overallDayStats(iso);
+      var level = st ? st.level : 0;
+      cell.className = "hm-cell"
+        + (level ? " ov" + level : "")
+        + (future ? " future" : "")
+        + (iso === today ? " today" : "")
+        + (iso === selectedISO ? " selected" : "")
+        + (!future ? " clickable" : "");
+      var suffix = future ? " (future \u2014 locked)"
+        : !st.denom ? " \u2014 nothing counted this day"
+        : " \u2014 " + st.done + " of " + st.denom + " done (" + st.pct + "%)";
+      cell.title = "Overall \u00B7 " + prettyDate(iso) + suffix;
+      cell.setAttribute("aria-label", cell.title);
+      if (future) cell.disabled = true;
+      cell.addEventListener("click", function(){
+        if (!future) selectDate(iso);
+      });
+      wEl.appendChild(cell);
+    });
+    weeksEl.appendChild(wEl);
+  });
+  body.appendChild(weeksEl);
+  inner.appendChild(body);
+
+  var legend = document.createElement("div");
+  legend.className = "hm-legend";
+  legend.innerHTML =
+    "Less <span class='sw empty'></span><span class='sw ov1'></span><span class='sw ov2'></span><span class='sw ov3'></span><span class='sw ov4'></span> More" +
+    " &nbsp;\u00B7&nbsp; shade = share of counted consistencies done that day" +
+    " &nbsp;\u00B7&nbsp; <span class='sw today'></span> today" +
+    " &nbsp;\u00B7&nbsp; <span class='sw future'></span> future (locked)" +
+    " &nbsp;\u00B7&nbsp; click a day to select it";
+  inner.appendChild(legend);
+
+  wrap.appendChild(inner);
+  block.appendChild(wrap);
+  return block;
+}
+function renderHeatmaps(){
+  if (!els.heatmaps) return;
+  els.heatmaps.innerHTML = "";
+  if (!state.consistencies.length){
+    els.heatmaps.innerHTML = '<div class="card"><div class="empty-note">No consistencies yet &mdash; the overall heatmap appears here once you add one.</div></div>';
+    return;
+  }
+  els.heatmaps.appendChild(buildOverallHeatmap());
+}
+
+/* ---------- Monthly review (last 12 months) ---------- */
+function renderMonthly(){
+  if (!els.monthlyBody) return;
+  els.monthlyBody.innerHTML = "";
+  if (!state.consistencies.length){
+    els.monthlyBody.innerHTML = '<tr><td colspan="4" class="muted">No consistencies yet.</td></tr>';
+    return;
+  }
+  var t = parseISODate(todayISO());
+  for (var offset = 11; offset >= 0; offset--){
+    var d = new Date(t.getFullYear(), t.getMonth() - offset, 1, 12);
+    var mStart = toISODate(d);
+    var mEnd = toISODate(new Date(d.getFullYear(), d.getMonth() + 1, 0, 12));
+    var totalDone = 0, totalDenom = 0, bestName = null, bestPct = -1;
+    state.consistencies.forEach(function(c){
+      var s = statsRange(c, mStart, mEnd);
+      totalDone += s.done;
+      totalDenom += s.denom;
+      if (s.denom >= 3 && s.pct > bestPct){
+        bestPct = s.pct;
+        bestName = c.name;
+      }
+    });
+    var pct = totalDenom ? Math.round(totalDone * 100 / totalDenom) : 0;
+    var row = document.createElement("tr");
+    row.innerHTML =
+      "<td>" + escapeHtml(MONTHS[d.getMonth()] + " " + d.getFullYear()) + "</td>" +
+      "<td><strong>" + (totalDenom ? pct + "%" : "\u2014") + "</strong></td>" +
+      "<td>" + totalDone + " / " + totalDenom + "</td>" +
+      "<td>" + (bestName ? escapeHtml(bestName) + " (" + bestPct + "%)" : "\u2014") + "</td>";
+    els.monthlyBody.appendChild(row);
+  }
+}
+
+/* ---------- Edit log ---------- */
+function renderLog(){
+  var items = state.editLog.slice(-10).reverse();
+  els.logList.innerHTML = "";
+  if (!items.length){
+    els.logList.innerHTML = '<div class="empty-note">No edits recorded yet. Checking a box for a past day will show up here with the time it was edited.</div>';
+    return;
+  }
+  items.forEach(function(e){
+    var row = document.createElement("div");
+    row.className = "log-row";
+    var when = document.createElement("span");
+    when.className = "when"; when.textContent = e.atLocal || "";
+    var what = document.createElement("span");
+    what.className = "what";
+    var who = e.consistencyName ? " \u201C" + escapeHtml(e.consistencyName) + "\u201D" : "";
+    var forDate = e.date ? " for " + escapeHtml(prettyDate(e.date)) : "";
+    what.innerHTML = escapeHtml(e.action || "") + who + forDate;
+    row.appendChild(when); row.appendChild(what);
+    els.logList.appendChild(row);
+  });
+}
+
+/* ---------- Recent edits: hidden by default, toggled from the top bar ---------- */
+function applyLogVisibility(){
+  if (els.logSection) els.logSection.hidden = !state.showRecentEdits;
+  if (els.showLogBtn) els.showLogBtn.setAttribute("aria-pressed", state.showRecentEdits ? "true" : "false");
+}
+if (els.showLogBtn){
+  els.showLogBtn.addEventListener("click", function(){
+    state.showRecentEdits = !state.showRecentEdits;
+    applyLogVisibility();
+    scheduleSave();
+  });
+}
+
+/* ---------- Daily quote (footer, out of the way) ---------- */
+function renderQuote(){
+  if (!els.dailyQuote) return;
+  var dayNum = Math.floor(parseISODate(todayISO()).getTime() / 86400000);
+  var q = QUOTES[Math.abs(dayNum) % QUOTES.length];
+  els.dailyQuote.textContent = "\u201C" + q.text + "\u201D \u2014 " + q.author;
+}
+
+/* ---------- Render all ---------- */
+function renderAll(){
+  renderQuote();
+  renderSummary();
+  renderDayPanel();
+  renderCalendar();
+  renderChart();
+  renderHeatmaps();
+  renderMonthly();
+  renderLog();
+}
+
+/* ---------- Init ---------- */
+async function init(){
+  // 1) Browser cache (fast first paint, also the fallback when no file is linked)
+  try {
+    var cached = localStorage.getItem(CACHE_KEY);
+    if (cached) state = normalizeState(JSON.parse(cached));
+  } catch (e) {}
+
+  // 2) Linked focus.json file, if the browser still grants access without a prompt
+  if (FS_SUPPORTED){
+    try {
+      var handle = await idbGetHandle();
+      if (handle){
+        var perm = null;
+        try { perm = await handle.queryPermission({ mode: "readwrite" }); } catch (e) {}
+        if (perm === "granted"){
+          fileHandle = handle;
+          try { await loadFromHandle(handle); } catch (e) { /* keep cache */ }
+        } else {
+          pendingHandle = handle;
+        }
+      }
+      try {
+        var bHandle = await idbGetStored("backupsDirHandle");
+        if (bHandle){
+          var bPerm = null;
+          try { bPerm = await bHandle.queryPermission({ mode: "readwrite" }); } catch (e2) {}
+          if (bPerm === "granted") backupsDirHandle = bHandle;
+          else pendingBackupsHandle = bHandle;
+        }
+      } catch (e) {}
+    } catch (e) {}
+  }
+
+  applyTheme();
+  setFileUI();
+  els.saveAsBtn.style.display = FS_SUPPORTED ? "" : "none";
+  resetAddFormOptions();
+  setChartMode("tick");
+  applyLogVisibility();
+  renderAll();
+  scrollToToday(false); // open with today in view, scroll left for history
+}
+init();
+/* Offline support when served over http(s) (GitHub Pages). file:// ignores this. */
+if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0){
+  window.addEventListener("load", function(){
+    navigator.serviceWorker.register("sw.js").catch(function(){ /* offline is best-effort */ });
+  });
+}
+</script>
+</body>
+</html>
